@@ -5,6 +5,8 @@
 import pytest
 import torch
 
+from sdpa.ci_mode import use_cpu_reference
+
 
 @pytest.mark.parametrize(
     "cga,packed,split,tile_n",
@@ -80,7 +82,7 @@ def test_thd(dtype_name, cga, packed, layout, page, tile_n, policy, split, monke
         sink=-120.0 if split == 1 else None,
         tile_n=tile_n,
         sched_policy=policy,
-        cpu_reference=True,
+        cpu_reference=use_cpu_reference(),
     )
 
 
@@ -101,7 +103,7 @@ def test_thd_split_partial_pack():
         tile_n=128,
         sched_policy=1,
         heads_override=24,
-        cpu_reference=True,
+        cpu_reference=use_cpu_reference(),
     )
 
 
