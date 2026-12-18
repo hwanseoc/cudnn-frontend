@@ -45,10 +45,7 @@ from .reference_gdn2 import beta_guard_reference, gdn2_reference  # noqa: E402
 from .reference_kda import kda_reference  # noqa: E402
 from .reference_mamba2 import mamba2_reference  # noqa: E402
 
-pytestmark = [
-    pytest.mark.L0,
-    pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA"),
-]
+pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
 
 VARIANTS = ("gdn", "kda", "gdn2", "gdp", "mamba2")
 CHANNEL_VARIANTS = ("kda", "gdn2")
@@ -2781,6 +2778,7 @@ def steep_gate(case, pattern):
 
 STEEP_VARIANTS = ("gdn2", "kda")
 STEEP_PATTERNS = ("steady", "spike", "huge_spike", "two_spikes", "offset_window", "extreme", "all_channels", "alternating")
+STEEP_L1_PATTERNS = ("spike", "two_spikes", "offset_window", "extreme")
 STEEP_SHAPES = {  # token geometry; two heads
     "ragged5": dict(seq_lens=[517, 0, 91, 128, 1], H=2),
     "ragged4": dict(seq_lens=[96, 32, 160, 1], H=2),
@@ -2789,8 +2787,14 @@ STEEP_SHAPES = {  # token geometry; two heads
 
 
 @pytest.mark.parametrize("K", [64, 128])
-@pytest.mark.parametrize("shape", list(STEEP_SHAPES))
-@pytest.mark.parametrize("pattern", STEEP_PATTERNS)
+@pytest.mark.parametrize(
+    "pattern,shape",
+    [
+        pytest.param(pattern, shape, marks=pytest.mark.L1 if shape in ("ragged4", "long") and pattern in STEEP_L1_PATTERNS else pytest.mark.L0)
+        for pattern in STEEP_PATTERNS
+        for shape in STEEP_SHAPES
+    ],
+)
 @pytest.mark.parametrize("backend", ["frost"], indirect=True)
 @pytest.mark.parametrize("variant", STEEP_VARIANTS)
 def test_steep_channel_decay_fwd_bwd(backend, pattern, shape, K, variant):
@@ -5826,6 +5830,7 @@ def test_m_multi_sequence_independent(backend, variant, producer):
             assert_state_close(f"M[{variant}, seq {n}]", m_buf[n : n + 1], m_ref[n : n + 1], M_TOL[torch.bfloat16])
 
 
+@pytest.mark.L0
 @pytest.mark.L1
 @pytest.mark.parametrize("producer", PRODUCERS)
 @pytest.mark.parametrize("variant", SUMMARY_VARIANTS)
@@ -5839,6 +5844,7 @@ def test_m_matches_oracle_long(backend, variant, length, producer):
     assert_state_close(f"M[{variant}, T={length}, {producer}]", m_buf, m_ref, M_TOL[torch.bfloat16])
 
 
+@pytest.mark.L0
 @pytest.mark.L1
 @pytest.mark.parametrize("variant", SUMMARY_VARIANTS)
 @pytest.mark.parametrize("backend", ["frost"], indirect=True)
@@ -6469,6 +6475,7 @@ def test_h_matches_oracle(backend, variant, dims, producer):
     assert_state_close(f"H[{variant}, {dims}, {producer}]", h_buf, h_ref, H_TOL[torch.bfloat16])
 
 
+@pytest.mark.L0
 @pytest.mark.L1
 @pytest.mark.parametrize("variant", SUMMARY_VARIANTS)
 @pytest.mark.parametrize("backend", ["frost"], indirect=True)
@@ -8162,6 +8169,7 @@ def test_near_half_sm_state_indices_bitwise(backend, variant, padded):
     assert (pool[spare] == 3.14159).all()
 
 
+@pytest.mark.L0
 @pytest.mark.L1
 @pytest.mark.parametrize("backend", ["frost"], indirect=True)
 @pytest.mark.parametrize("variant", CHANNEL_VARIANTS)
