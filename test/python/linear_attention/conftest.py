@@ -31,6 +31,12 @@ except ImportError:
     pass  # test_la.py skips via importorskip
 
 
+def pytest_itemcollected(item):
+    """Default test_la.py to L0 per case so an explicit L1 parameter does not inherit a module-wide L0."""
+    if item.path == Path(__file__).with_name("test_la.py") and not any(mark.name in ("L0", "L1", "L2", "L3", "L4") for mark in item.iter_markers()):
+        item.add_marker("L0")
+
+
 def multidist_randu(num_dists, dim, *, device, mean_std=0.05, lower=-0.25, upper=0.25):
     """Rows drawn from per-row uniform distributions with normally-distributed
     means: mildly heterogeneous data that still keeps the recurrence stable."""
