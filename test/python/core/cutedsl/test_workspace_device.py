@@ -69,6 +69,7 @@ def test_workspace_rejects_host_storage(producer, pin_memory):
         Workspace(producer(tensor), tensor.numel(), "device test", device=torch.cuda.current_device())
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("producer", _PRODUCERS)
 def test_workspace_device_is_independent_of_current_device(producer):
     if torch.cuda.device_count() < 2:
@@ -82,6 +83,7 @@ def test_workspace_device_is_independent_of_current_device(producer):
     assert torch.cuda.current_device() == current
 
 
+@pytest.mark.multi_gpu
 def test_dlpack_export_failure_restores_current_device():
     if torch.cuda.device_count() < 2:
         pytest.skip("requires two visible GPUs to exercise a foreign current device")
@@ -101,6 +103,7 @@ def test_dlpack_export_failure_restores_current_device():
     assert torch.cuda.current_device() == current
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("producer", _PRODUCERS)
 def test_workspace_foreign_device_probe_is_capture_safe(producer):
     if torch.cuda.device_count() < 2:

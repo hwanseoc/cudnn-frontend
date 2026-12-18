@@ -840,6 +840,7 @@ def skip_unless_gpu_1_compiles():
         pytest.skip(f"CUTE_DSL_ARCH={arch} is not GPU 1's architecture: set CUTE_DSL_ARCH={target} to run")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.skipif(torch.cuda.device_count() < 2, reason="needs two GPUs")
 @pytest.mark.parametrize("kind", ["glu", "dglu"])

@@ -1013,6 +1013,7 @@ def test_new_shapes_after_warm_up_never_compile(monkeypatch):
         assert torch.isfinite(out.float()).all() and all(torch.isfinite(x.float()).all() for x in grads)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 @pytest.mark.skipif(not torch.cuda.is_available() or torch.cuda.device_count() < 2 or not _hopper(), reason="needs two Hopper GPUs")
 @pytest.mark.parametrize("backward", [False, True], ids=["fprop", "bprop"])

@@ -365,6 +365,7 @@ def test_packed_unequal_sequences_do_not_bleed_across_boundaries():
     _assert_state_bits_equal(result2["final_state_tensor"], expected_final2)
 
 
+@pytest.mark.gpu_exclusive(run_wide=True)
 @torch.no_grad()
 @pytest.mark.parametrize("pass_explicit_handle", [False, True])
 def test_side_stream_launch_records_temporary_operand_lifetimes(pass_explicit_handle):

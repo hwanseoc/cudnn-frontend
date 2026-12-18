@@ -11,6 +11,7 @@ from frost_test_utils import requires_dsl
 pytestmark = [pytest.mark.L0, requires_dsl]
 
 
+@pytest.mark.multi_gpu
 def test_graph_thd_targets_nonzero_ordinal_a100(monkeypatch):
     if not torch.cuda.is_available() or torch.cuda.device_count() < 2:
         pytest.skip("needs a nonzero-ordinal A100 and another visible GPU")

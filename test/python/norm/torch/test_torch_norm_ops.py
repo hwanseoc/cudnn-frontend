@@ -325,6 +325,7 @@ def test_norm_custom_ops_are_thread_and_stream_safe(op_name):
         list(executor.map(run, (1, 2)))
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.skipif(torch.cuda.device_count() < 2, reason="requires at least two CUDA devices")
 @pytest.mark.parametrize("op_name", ["layer_norm", "rms_norm"])

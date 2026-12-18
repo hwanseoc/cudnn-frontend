@@ -19,7 +19,7 @@ import jax.numpy as jnp
 
 from cudnn.ops import layer_norm_forward_jax, rms_norm_forward_jax
 
-pytestmark = [pytest.mark.L0, pytest.mark.gpu_exclusive, pytest.mark.xdist_group(name="gpu_exclusive")]
+pytestmark = [pytest.mark.L0, pytest.mark.gpu_exclusive, pytest.mark.multi_gpu, pytest.mark.xdist_group(name="gpu_exclusive")]
 
 
 def invoke(kind, args, normalized_shape=None, eps=1e-5):

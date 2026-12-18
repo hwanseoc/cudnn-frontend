@@ -176,6 +176,7 @@ def _distributed_worker(rank, world_size, init_file, operand_format):
         dist.destroy_process_group()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize(
     ("world_size", "operand_format"),
@@ -209,6 +210,7 @@ def _check_nondefault_device(ordinal):
             get_runtime_manager().shutdown()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 def test_batch_invariant_heterogeneous_device():

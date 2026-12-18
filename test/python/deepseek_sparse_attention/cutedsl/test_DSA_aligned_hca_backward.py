@@ -127,6 +127,7 @@ def test_invalid_configuration(rank, scale):
         AlignedHCABackward(*declarations(), cp_rank=rank, softmax_scale=scale).check_support()
 
 
+@pytest.mark.gpu_exclusive(run_wide=True)
 @pytest.mark.L1
 @pytest.mark.parametrize("rank", [0, 3, 15])
 def test_execute_contract(rank):

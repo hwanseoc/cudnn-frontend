@@ -165,6 +165,7 @@ def _two_gpus():
         pytest.skip("requires two visible GPUs")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("side_stream", [False, True], ids=["default_stream", "side_stream"])
 def test_backend_without_handle_runs_on_its_device_while_another_is_current(side_stream):
     """No handle, plan on cuda:0, caller on cuda:1: the execute binds cuda:0 and restores cuda:1."""
@@ -190,6 +191,7 @@ def test_backend_without_handle_runs_on_its_device_while_another_is_current(side
     torch.testing.assert_close(y, x.relu())
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("side_stream", [False, True], ids=["default_stream", "side_stream"])
 def test_python_plan_without_handle_runs_on_its_build_device_while_another_is_current(monkeypatch, side_stream):
     _two_gpus()
@@ -267,6 +269,7 @@ def _planned_relu_graph():
     return graph, x, y
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("side_stream", [False, True], ids=["default_stream", "side_stream"])
 def test_backend_first_lazy_execute_without_handle_while_another_gpu_is_current(side_stream):
     """Planned (not built) on cuda:0; the first execute, which builds, comes from cuda:1."""
@@ -287,6 +290,7 @@ def test_backend_first_lazy_execute_without_handle_while_another_gpu_is_current(
     torch.testing.assert_close(y, x.relu())
 
 
+@pytest.mark.multi_gpu
 def test_python_plan_first_lazy_execute_without_handle_builds_on_the_planning_device(monkeypatch):
     _two_gpus()
     seen = []

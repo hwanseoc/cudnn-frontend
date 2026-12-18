@@ -1485,6 +1485,7 @@ def test_warm_entry_rejects_cpu_operands_before_the_compiled_kernel_is_looked_up
     torch.cuda.synchronize()
 
 
+@pytest.mark.multi_gpu
 def test_operands_on_another_cuda_device_are_rejected_before_any_launch():
     """Operands on another CUDA device than the entry's (same shapes, strides and dtypes: the compile key matches) are a ``ValueError``
     naming both ordinals, on the launch path and on the compile path, the compiled kernel never invoked.  Needs two CUDA devices."""

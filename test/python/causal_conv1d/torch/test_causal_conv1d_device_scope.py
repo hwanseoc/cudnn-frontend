@@ -11,6 +11,7 @@ import cudnn
 pytestmark = pytest.mark.L0
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("variant", ["plain", "nwh", "b2b", "medium_fft", "long_fft"])
 @pytest.mark.parametrize("fail_binding", [None, "forward", "backward"])
 def test_causal_conv1d_preserves_device_and_operand_stream(variant, fail_binding, monkeypatch):

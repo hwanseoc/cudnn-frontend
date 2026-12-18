@@ -945,6 +945,7 @@ def _fp32_product(*xs: float) -> float:
     return acc.item()
 
 
+@pytest.mark.multi_gpu
 @requires_cuda
 def test_device_alpha_contract():
     """``device_alpha`` writes ``descale_a * descale_b (* scale_out)`` into the CALLER's fp32 slot ON THE DEVICE and
@@ -1190,6 +1191,7 @@ def test_split_k_1_pins_one_slice_and_refuses_the_fallback(monkeypatch):
     assert fell.jit is None and fell.route == "graph" and fell.tile_config_name == "heuristic (graph engine)"
 
 
+@pytest.mark.multi_gpu
 @requires_rubin
 def test_split_k_workspace_must_be_a_cuda_buffer_on_the_launch_device():
     """A split-K plan carves its fp32 partials out of the CALLER's workspace.  A host (CPU) buffer of the right

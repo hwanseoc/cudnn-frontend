@@ -98,6 +98,7 @@ def _execute(graph, handle, pack, workspace, entry):
     return graph.execute(buffers, workspace, handle=handle, tensor_uids=uids)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("entry", ["mapping", "ordered", "indexed"])
 @pytest.mark.parametrize("default_stream", [False, True])
 def test_execute_preserves_foreign_device_and_replay(attention, entry, default_stream):
@@ -212,6 +213,7 @@ def test_deserialized_plan_at_index_restores_cold_worker_context(attention, entr
     _check(values)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("entry", ["mapping", "ordered"])
 def test_deserialized_plan_at_index_preserves_foreign_device(attention, entry):
     if torch.cuda.device_count() < 2:

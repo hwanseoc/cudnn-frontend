@@ -123,6 +123,7 @@ def test_glu_canonical_graph_changed_inputs():
     assert_outputs_equal(result, legacy, 2048)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("entry", ["swiglu", "glu"])
 def test_block_scaled_wrapper_cache_separates_devices(monkeypatch, entry):
     from cudnn.gemm.cutedsl.grouped.glu import api as glu_api

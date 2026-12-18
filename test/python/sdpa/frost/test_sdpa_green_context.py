@@ -164,6 +164,7 @@ def _run_on_a(stream_a, stream_b, sms_b):
         return ctas, *marks.tolist(), starts.tolist()
 
 
+@pytest.mark.gpu_exclusive(run_wide=True)
 def test_a_plan_planned_in_a_green_context_sizes_itself_to_the_partition():
     torch.cuda.init()
     device = torch.cuda.current_device()

@@ -263,6 +263,7 @@ def test_sm80_native_fresh_bindings_capture_and_scale(dtype, dq, dv, standalone,
         assert api._sm80_spec.scale == scale
 
 
+@pytest.mark.multi_gpu
 @requires_dsl
 @pytest.mark.parametrize("dtype", ["float16", "bfloat16"])
 @pytest.mark.parametrize("explicit_stream", [False, True])

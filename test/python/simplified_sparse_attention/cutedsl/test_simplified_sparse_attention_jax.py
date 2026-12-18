@@ -249,6 +249,7 @@ def test_jax_initialization_restores_caller_device(monkeypatch, fail, entry_poin
     assert current == caller
 
 
+@pytest.mark.multi_gpu
 def test_dlpack_with_another_gpu_current():
     if torch.cuda.device_count() < 2:
         pytest.skip("Requires two CUDA devices")

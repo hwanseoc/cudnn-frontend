@@ -66,6 +66,7 @@ def test_none_is_a_no_op():
         assert torch.cuda.current_stream() == side
 
 
+@pytest.mark.multi_gpu
 def test_torch_stream_on_another_device_is_rejected():
     if torch.cuda.device_count() < 2:
         pytest.skip("needs two devices")

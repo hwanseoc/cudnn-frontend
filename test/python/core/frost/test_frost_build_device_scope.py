@@ -19,7 +19,7 @@ from cudnn.engines import BaseEngine, CompiledPlan
 from cudnn.engines.engine_ids import PYTHON_ENGINE_ID_BASE
 from cudnn.frost import device as D
 
-pytestmark = pytest.mark.L0
+pytestmark = [pytest.mark.L0, pytest.mark.multi_gpu]
 
 _FAKE = PYTHON_ENGINE_ID_BASE + 9_000
 

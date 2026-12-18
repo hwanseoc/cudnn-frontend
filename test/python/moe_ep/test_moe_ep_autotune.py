@@ -658,6 +658,7 @@ def _print_candidate_timings(label, result) -> None:
         )
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 def test_autotune_ep2_accepts_rank_local_cuda_ordinals(tmp_path):

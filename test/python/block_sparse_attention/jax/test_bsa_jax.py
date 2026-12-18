@@ -76,6 +76,7 @@ def test_numerics_and_grad(layout, d, variable, bucket):
         np.testing.assert_allclose(actual.astype(jnp.float32), desired.astype(jnp.float32), atol=3e-2, rtol=3e-2)
 
 
+@pytest.mark.multi_gpu
 def test_multi_gpu_process_runs_on_the_arrays_device():
     devices = jax.local_devices()
     if len(devices) < 2:

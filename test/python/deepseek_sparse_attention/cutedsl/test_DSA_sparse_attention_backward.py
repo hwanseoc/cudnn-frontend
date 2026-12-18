@@ -6669,7 +6669,7 @@ def test_DSA_sparse_attention_backward_staged_store():
 
 
 @pytest.mark.L0
-@pytest.mark.gpu_exclusive
+@pytest.mark.gpu_exclusive(run_wide=True)
 @pytest.mark.xdist_group(name="gpu_exclusive")
 @pytest.mark.parametrize(
     "num_heads,head_dim,topk,q_cluster_mode",

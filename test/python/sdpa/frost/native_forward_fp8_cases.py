@@ -139,6 +139,7 @@ def test_native_default_stream_is_resolved_for_q_device(d, monkeypatch):
     _check(tensors, storage)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("d", [128, 512])
 def test_native_default_stream_with_another_device_current(d, monkeypatch):
     if torch.cuda.device_count() < 2:

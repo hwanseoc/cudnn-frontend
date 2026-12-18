@@ -358,6 +358,7 @@ def test_forward_persistent_loop_matches_default_grid():
         _ops._FWD_CACHE.clear()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.skipif(not _IS_SM10X, reason="HSTU LMSD requires SM10x")
 def test_wrappers_use_tensor_device_and_custom_stream():

@@ -287,6 +287,7 @@ def test_on_stream_rejects_the_per_thread_stream():
             pass
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_on_stream_enters_the_stream_on_the_plan_device():
     if torch.cuda.device_count() < 2:

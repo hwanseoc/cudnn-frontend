@@ -108,6 +108,7 @@ def test_packed_lse_aot_dynamic_and_opcheck():
     torch.library.opcheck(_compiled_repad, (source, prefix, maximum))
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("device", [0, 1])
 def test_packed_lse_operand_device_and_stream(device):
     if torch.cuda.device_count() < 2:
