@@ -329,6 +329,7 @@ def test_the_sweep_never_removes_this_runs_own_directory(top_conftest, monkeypat
 # ---- the memory gate's shared-GPU switch
 
 
+@pytest.mark.multi_gpu
 def test_empty_cache_waits_for_other_devices_default_stream(top_conftest, monkeypatch):
     import torch
 
@@ -451,19 +452,51 @@ def _probe_lock(path, mode):
     return subprocess.run([sys.executable, "-c", _LOCK_PROBE, str(path), str(mode)], capture_output=True, text=True, timeout=10).returncode
 
 
+@pytest.fixture
+def gpu_protocol(top_conftest, monkeypatch, tmp_path):
+    monkeypatch.setenv("WORLD_SIZE", "1")
+    monkeypatch.setattr(top_conftest, "_FROST_ROUTING_DIR", str(tmp_path))
+    monkeypatch.setattr(top_conftest, "_host_only", False)
+    monkeypatch.setattr(top_conftest, "gpu_lock_name", top_conftest.gpu_lock_name.__wrapped__)
+
+    def start(visible, *, exclusive=False, multi=False, run_wide=False, fixtures=()):
+        if visible is None:
+            monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+        else:
+            monkeypatch.setenv("CUDA_VISIBLE_DEVICES", visible)
+        devices = (visible or "0,1").split(",")
+
+        def cuda_call(fn, *args):
+            if fn == top_conftest.cudart.cudaGetDeviceCount:
+                return len(devices)
+            assert fn == top_conftest.cudart.cudaGetDeviceProperties
+            uuid = {"0": b"\xaa", "GPU-abc": b"\xaa", "1": b"\xbb", "MIG-GPU-def/1/0": b"\xcc"}[devices[args[0]]]
+            return SimpleNamespace(uuid=SimpleNamespace(bytes=uuid))
+
+        monkeypatch.setattr(top_conftest, "_cudart_call", cuda_call)
+        markers = {}
+        if exclusive:
+            markers["gpu_exclusive"] = pytest.mark.gpu_exclusive(run_wide=run_wide)
+        if multi:
+            markers["multi_gpu"] = pytest.mark.multi_gpu
+        item = SimpleNamespace(get_closest_marker=markers.get, fixturenames=fixtures)
+        protocol = top_conftest.pytest_runtest_protocol(item, None)
+        next(protocol)
+        return protocol
+
+    return start
+
+
 @pytest.mark.cpu_only_test
 @pytest.mark.skipif(os.name != "posix", reason="POSIX GPU test locking")
 @pytest.mark.parametrize("exclusive", [False, True], ids=["shared", "exclusive"])
 @pytest.mark.parametrize("body_raises", [False, True], ids=["return", "raise"])
-def test_gpu_exclusive_protocol_blocks_conflicts_and_releases(top_conftest, monkeypatch, tmp_path, exclusive, body_raises):
+@pytest.mark.parametrize("visible", [None, "0", "1,0"])
+def test_gpu_exclusive_protocol_blocks_conflicts_and_releases(gpu_protocol, tmp_path, exclusive, body_raises, visible):
     import fcntl
 
-    monkeypatch.setenv("WORLD_SIZE", "1")
-    monkeypatch.setattr(top_conftest, "_FROST_ROUTING_DIR", str(tmp_path))
-    item = SimpleNamespace(get_closest_marker=lambda name: object() if exclusive else None)
-    protocol = top_conftest.pytest_runtest_protocol(item, None)
-    next(protocol)
-    path = tmp_path / "gpu.lock"
+    protocol = gpu_protocol(visible, exclusive=exclusive)
+    path = tmp_path / {None: "gpu.lock", "0": "gpu-aa.lock", "1,0": "gpu-bb.lock"}[visible]
     try:
         assert _probe_lock(path, fcntl.LOCK_SH) == int(exclusive)
         assert _probe_lock(path, fcntl.LOCK_EX) == 1
@@ -479,6 +512,49 @@ def test_gpu_exclusive_protocol_blocks_conflicts_and_releases(top_conftest, monk
 
 @pytest.mark.cpu_only_test
 @pytest.mark.skipif(os.name != "posix", reason="POSIX GPU test locking")
+@pytest.mark.parametrize("exclusive", [False, True], ids=["shared", "exclusive"])
+@pytest.mark.parametrize(
+    "visible, options, devices",
+    [
+        ("1,GPU-abc", {}, ["gpu-bb.lock"]),
+        ("1,GPU-abc", {"multi": True}, ["gpu-aa.lock", "gpu-bb.lock"]),
+        ("0,1", {"fixtures": ("settled_records",)}, ["gpu-aa.lock", "gpu-bb.lock"]),
+        (None, {}, ["gpu-aa.lock", "gpu-bb.lock"]),
+    ],
+)
+def test_gpu_exclusive_protocol_locks_only_occupied_devices(gpu_protocol, monkeypatch, tmp_path, exclusive, visible, options, devices):
+    import fcntl
+
+    order = []
+    flock = fcntl.flock
+
+    def record(lock, mode):
+        order.append(os.path.basename(lock.name))
+        flock(lock, mode | fcntl.LOCK_NB)
+
+    monkeypatch.setattr(fcntl, "flock", record)
+    protocol = gpu_protocol(visible, exclusive=exclusive, **options)
+    try:
+        run_wide = visible is None and exclusive
+        assert order == (["gpu.lock"] if run_wide else ["gpu.lock", *devices])
+        for device, path in [("0", "gpu-aa.lock"), ("1", "gpu-bb.lock"), ("MIG-GPU-def/1/0", "gpu-cc.lock")]:
+            overlaps = run_wide or path in devices
+            for other_exclusive in (False, True):
+                if overlaps and (exclusive or other_exclusive):
+                    with pytest.raises(BlockingIOError):
+                        gpu_protocol(device, exclusive=other_exclusive)
+                else:
+                    gpu_protocol(device, exclusive=other_exclusive).close()
+        with pytest.raises(BlockingIOError):
+            gpu_protocol("MIG-GPU-def/1/0", exclusive=True, run_wide=True)
+    finally:
+        protocol.close()
+    for path in tmp_path.glob("*.lock"):
+        assert _probe_lock(path, fcntl.LOCK_EX) == 0
+
+
+@pytest.mark.cpu_only_test
+@pytest.mark.skipif(os.name != "posix", reason="POSIX GPU test locking")
 def test_gpu_exclusive_protocol_keeps_torchrun_ranks_concurrent(top_conftest, monkeypatch, tmp_path):
     monkeypatch.setenv("WORLD_SIZE", "2")
     monkeypatch.setattr(top_conftest, "_FROST_ROUTING_DIR", str(tmp_path))
@@ -487,4 +563,4 @@ def test_gpu_exclusive_protocol_keeps_torchrun_ranks_concurrent(top_conftest, mo
     next(protocol)
     with pytest.raises(StopIteration):
         protocol.send(None)
-    assert not (tmp_path / "gpu.lock").exists()
+    assert not list(tmp_path.glob("*.lock"))

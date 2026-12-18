@@ -532,6 +532,7 @@ finally:
     assert run.returncode == 0, run.stderr
 
 
+@pytest.mark.multi_gpu
 @requires_sm10x
 @pytest.mark.L0
 @pytest.mark.skipif(torch.cuda.device_count() < 2, reason="requires at least two CUDA devices")

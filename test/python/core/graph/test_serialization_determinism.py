@@ -93,6 +93,7 @@ def test_serialize_is_process_independent(tokens, graph):
         pytest.xfail("backend kernelParams.rawData holds uninitialized host memory")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("graph", ["conv", "sdpa"])
 def test_serialize_is_ordinal_independent(tokens, graph):
     if len(tokens) < 2:
@@ -108,6 +109,7 @@ def test_serialize_is_ordinal_independent(tokens, graph):
     assert _PROFILE_DEVICE_ID.findall(high) == [b"0"]
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("graph", ["conv", "sdpa"])
 def test_serialize_is_gpu_independent_within_a_model(tokens, graph):
     ids = _same_model_devices()

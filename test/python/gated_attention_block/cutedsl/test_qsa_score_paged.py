@@ -622,6 +622,7 @@ def test_mixed_or_unserved_dtype_pairs_are_form_errors_and_the_e4m3_arm_gates_on
     sp.compile_qsa_score_paged(h_i=H, s_q=1, page_size=16, cache_dtype=torch.bfloat16)  # the bf16 arm has no such gate (sm_80 serves it)
 
 
+@pytest.mark.multi_gpu
 @needs_cuda
 def test_selector_form_checks_name_the_fault():
     """Every form check fires ahead of the gates and the compile (no kernel runs for a malformed call)."""
@@ -1305,6 +1306,7 @@ def _evict_scorer_memo(h_i, s_q, page_size):
         del sp.compiled_cache[key]
 
 
+@pytest.mark.multi_gpu
 @needs_selector
 def test_selector_with_another_device_current():
     """The direct standalone entry selects the OPERAND device (the house rule): with another CUDA device current -- and torch on that

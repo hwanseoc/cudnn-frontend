@@ -17,7 +17,7 @@ from determinism_utils import assert_bitwise, assert_golden, assert_replays, sna
 from test_linear_attention_jax import OPERATIONS, SUMMARIES, assert_close, gradients, inputs, invoke, reference, summary_arguments, summary_inputs
 from test_linear_attention_jax import torch_array, upstream
 
-pytestmark = [pytest.mark.L0, pytest.mark.gpu_exclusive, pytest.mark.xdist_group(name="gpu_exclusive")]
+pytestmark = [pytest.mark.L0, pytest.mark.gpu_exclusive, pytest.mark.multi_gpu, pytest.mark.xdist_group(name="gpu_exclusive")]
 TOKEN_NAMES = {"q", "k", "v", "g", "beta", "w", "z"}
 
 

@@ -2669,6 +2669,7 @@ def test_training_methods_require_prepare_and_do_not_expose_cleanup():
         conventional.prepare_training()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 def test_training_graph_error_mode_overflow_asserts_on_all_ep2_ranks():
@@ -2704,6 +2705,7 @@ def test_training_graph_error_mode_overflow_asserts_on_all_ep2_ranks():
     assert combined_output.count("MOE_EP_EP2_ERROR_MODE_OVERFLOW_PASS") == 2
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 def test_training_graph_drop_mode_overflow_completes_forward_and_backward():
@@ -2984,6 +2986,7 @@ def test_rubin_ep1_backward_transport_matches_reference(profile, combine_format,
     )
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("world_size", [2, 4], ids=["ep2", "ep4"])
@@ -3008,6 +3011,7 @@ def test_rubin_multigpu_backward_transport_matches_reference(world_size, token_b
     _join_spawned_with_deadline(context, what=f"Rubin EP{world_size} backward {token_back_mode}/{input_dedup_mode}")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("mode", ["config", "device", "create", "construct", "autotune-create"])
@@ -3022,6 +3026,7 @@ def test_rubin_ep2_training_preflight_failure_agrees_across_ranks(mode, tmp_path
     _join_spawned_with_deadline(context, timeout_seconds=180, what=f"Rubin EP2 training preflight {mode}")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("world_size", [2, 4], ids=["ep2", "ep4"])
@@ -3043,6 +3048,7 @@ _TRAINING_MIXED_CGA_TUNINGS = {
 }
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("world_size", [4], ids=["ep4"])
@@ -3168,6 +3174,7 @@ def test_training_forward_kernel_tuning_does_not_accumulate_across_calls(case_na
     )
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("routing", ["uniform", "skewed"])

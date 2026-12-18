@@ -319,6 +319,7 @@ def test_unsupported_features_decline(option):
         check_contract(facts, next(iter(graph.nodes)))
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("bad_binding", ["short", "alias", "overlap", "inner_stride", "wrong_device"])
 def test_invalid_binding_rejects_before_launch(bad_binding, cudnn_handle, monkeypatch):
     x = make_case()

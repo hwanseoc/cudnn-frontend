@@ -138,6 +138,7 @@ def test_no_handle_execute_is_capturable(frost_case):
         cg.reset()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("side_stream", [False, True], ids=["default_stream", "side_stream"])
 def test_no_handle_execute_runs_on_the_plan_device_while_another_is_current(frost_case, side_stream):
     if torch.cuda.device_count() < 2:

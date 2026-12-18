@@ -57,6 +57,7 @@ def test_invalid_bindings_precede_native_launch(role, monkeypatch):
         api.execute(**args, workspace=workspace)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("explicit_stream", [False, True])
 def test_native_execution_preserves_other_current_device(explicit_stream):
     from cudnn.sdpa.bwd.api_dsl import SdpaBwdDslSm100

@@ -208,6 +208,7 @@ def test_sm100_direct_adapter_declines_old_dsl(unaligned, monkeypatch):
         api.compile()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("dtype", (torch.bfloat16, torch.float16))
 @pytest.mark.parametrize("explicit_stream", (False, True))
 @pytest.mark.parametrize("adapter", ("sm100", "sm107"))

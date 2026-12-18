@@ -249,6 +249,7 @@ print(json.dumps(compiled_cache.stats()))
     assert results[1]["misses"] == 0 and results[1]["hits"] > 0
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("device_index", [0, 1])
 @pytest.mark.parametrize("backward", [False, True])
 @pytest.mark.parametrize("explicit", [False, True])

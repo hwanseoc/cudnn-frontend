@@ -515,6 +515,7 @@ def test_quantize_publish_contract_is_typed():
     assert torch.equal(blk, torch.zeros_like(blk)), "no launch happened: nothing wrote a slot"
 
 
+@pytest.mark.multi_gpu
 @requires_cuda
 def test_run_quantize_refuses_operands_off_the_launch_device():
     """``src``, ``dst``, ``scale`` and every scalar slot are dereferenced in-kernel through device pointers: an operand on the

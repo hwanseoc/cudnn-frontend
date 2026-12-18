@@ -235,7 +235,7 @@ def side_stream_replay_diagnosis(run, kwargs, side, replayed, expected):
     return "\n".join(lines)
 
 
-@pytest.mark.gpu_exclusive
+@pytest.mark.gpu_exclusive(run_wide=True)
 @pytest.mark.xdist_group(name="gpu_exclusive")
 @pytest.mark.parametrize("case", ["gemm_bf16", "glu_mxfp8", "dglu_mxfp8", "quant_mxfp8_amax", "wgrad_bf16_accumulate"])
 def test_an_int_stream_is_bound_per_call(case):

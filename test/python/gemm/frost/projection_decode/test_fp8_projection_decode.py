@@ -1987,6 +1987,7 @@ def test_warm_launch_into_another_entrys_pending_output_waits_for_its_initializa
     assert_same_bytes(out, want, "a warm projection into the pending output of another entry")
 
 
+@pytest.mark.multi_gpu
 def test_entry_on_another_device_launches_there_and_keeps_the_callers_device_current():
     """An entry built for a device that is NOT the caller's current one compiles and launches on ITS device and leaves the caller's
     current device as it found it: on the first call (compile + launch), on a warm call, and on a side stream of the entry's device

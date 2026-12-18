@@ -292,6 +292,7 @@ def test_swiglu_mlp_sum_loss_parity():
         assert _rel_l2(got.grad, expected.grad) < _TOL, f"{name} rel={_rel_l2(got.grad, expected.grad):.2e}"
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 @pytest.mark.skipif(torch.cuda.device_count() < 2, reason="mixed-device validation needs two CUDA devices")
 def test_swiglu_mlp_rejects_mixed_devices():
@@ -727,6 +728,7 @@ def test_frost_dswiglu_cuda_graph_capture():
     assert _rel_l2(dup, dup_ref) < _TOL, f"dup rel={_rel_l2(dup, dup_ref):.2e}"
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 @pytest.mark.skipif(torch.cuda.device_count() < 2, reason="target-device context test needs two CUDA devices")
 def test_frost_dswiglu_uses_tensor_device_not_current_device():
@@ -953,6 +955,7 @@ def test_swiglu_mlp_capture_reuses_warmed_fallback_after_frost_declines(monkeypa
         assert torch.equal(got, want), name
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 @pytest.mark.skipif(torch.cuda.device_count() < 2, reason="ambient-vs-operand device test needs two CUDA devices")
 def test_capture_guard_queries_the_operand_device(monkeypatch):

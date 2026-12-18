@@ -21,7 +21,7 @@ from linear_attention.reference_gdn import gdn_reference, gdp_reference
 from linear_attention.reference_gdn2 import gdn2_reference
 from linear_attention.reference_mamba2 import mamba2_reference
 
-pytestmark = [pytest.mark.L0, pytest.mark.gpu_exclusive, pytest.mark.xdist_group(name="gpu_exclusive")]
+pytestmark = [pytest.mark.L0, pytest.mark.gpu_exclusive, pytest.mark.multi_gpu, pytest.mark.xdist_group(name="gpu_exclusive")]
 
 OPERATIONS = {"gdn": "gated_delta_net", "gdn2": "gated_delta_net_v2", "gdp": "gated_delta_product", "mamba2": "mamba2"}
 SUMMARIES = {"kda": "kimi_delta_attention", **OPERATIONS}

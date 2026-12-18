@@ -1306,6 +1306,7 @@ def test_warm_entry_rejects_a_bad_binding_before_the_compiled_kernel_is_looked_u
     assert torch.equal(_bytes(k.out_buffer)[:2], want), "a declined warm call launches nothing"
 
 
+@pytest.mark.multi_gpu
 def test_entry_on_another_device_launches_there_and_keeps_the_callers_device_current():
     """Rule 5 (the device is implicit state exactly like the stream): an entry built for a device that is NOT the caller's current one
     compiles and launches on ITS device and leaves the caller's current device as it found it -- on the first call (compile + launch), on

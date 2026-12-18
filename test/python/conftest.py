@@ -32,6 +32,9 @@ import sys
 import time
 import uuid
 import weakref
+from contextlib import ExitStack
+from functools import lru_cache
+
 import pytest
 
 # Import TransformerEngine BEFORE cudnn to avoid library loading conflicts
@@ -206,6 +209,30 @@ def _trace(event, nodeid):
         pass  # a diagnostic must never be what breaks the run
 
 
+@lru_cache(None)
+def gpu_lock_name(ordinal):
+    # CUDA resolves CUDA_VISIBLE_DEVICES indices, GPU UUIDs and MIG IDs to worker-local ordinals.
+    device = _cudart_call(cudart.cudaGetDeviceProperties, ordinal)
+    return f"gpu-{device.uuid.bytes.hex()}.lock"
+
+
+def gpu_locks(item):
+    import fcntl
+
+    exclusive = item.get_closest_marker("gpu_exclusive")
+    mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+    routed = bool(os.environ.get("CUDA_VISIBLE_DEVICES"))
+    if _host_only or (exclusive and (not routed or exclusive.kwargs.get("run_wide"))):
+        yield "gpu.lock", mode
+        return
+
+    yield "gpu.lock", fcntl.LOCK_SH
+    multi = not routed or item.get_closest_marker("multi_gpu") or "settled_records" in getattr(item, "fixturenames", ())
+    count = _cudart_call(cudart.cudaGetDeviceCount) if multi else 1
+    for name in sorted({gpu_lock_name(i) for i in range(count)}):
+        yield name, mode
+
+
 @pytest.hookimpl(wrapper=True, tryfirst=True)
 def pytest_runtest_protocol(item, nextitem):
     # Torchrun ranks must enter collectives together, each on its own GPU.
@@ -214,9 +241,10 @@ def pytest_runtest_protocol(item, nextitem):
     import fcntl
 
     os.makedirs(_FROST_ROUTING_DIR, exist_ok=True)
-    with open(os.path.join(_FROST_ROUTING_DIR, "gpu.lock"), "a") as lock:
-        mode = fcntl.LOCK_EX if item.get_closest_marker("gpu_exclusive") else fcntl.LOCK_SH
-        fcntl.flock(lock, mode)
+    with ExitStack() as locks:
+        for name, mode in gpu_locks(item):
+            lock = locks.enter_context(open(os.path.join(_FROST_ROUTING_DIR, name), "a"))
+            fcntl.flock(lock, mode)
         # Lock before logstart arms the watchdog; include fixture teardown and
         # the final CUDA synchronization before another worker gets the GPU.
         return (yield)

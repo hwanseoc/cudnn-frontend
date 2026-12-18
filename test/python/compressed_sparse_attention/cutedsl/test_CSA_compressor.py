@@ -2495,6 +2495,7 @@ def test_explicit_stream_input_lifetime():
     assert torch.equal(out, expected), "explicit-stream inputs were recycled before the kernel consumed them"
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_multi_device_launch():
     """Tensors on a non-current device produce correct results (device anchoring)."""

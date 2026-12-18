@@ -112,6 +112,7 @@ def test_real_stream_binds_a_cold_thread(drv, ensure_context):
         drv.cuStreamDestroy(stream)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("handle", ["none", "null", "legacy", "per_thread"])
 def test_replaces_a_context_on_another_device(drv, ensure_context, handle):
     """No default-stream handle can name a GPU -- each resolves against the
@@ -127,6 +128,7 @@ def test_replaces_a_context_on_another_device(drv, ensure_context, handle):
     assert _current(drv) == ctx_b, "left the thread on another GPU's context"
 
 
+@pytest.mark.multi_gpu
 def test_follows_the_streams_context(drv, ensure_context):
     """A real stream carries its context, and it wins over ``device``."""
     a, b = _two_devices()
@@ -150,6 +152,7 @@ def test_leaves_an_already_correct_context_alone(drv, ensure_context):
     assert _current(drv) == ctx
 
 
+@pytest.mark.multi_gpu
 def test_an_unnamed_device_does_not_override_a_bound_context(drv, ensure_context):
     """No device named means nothing to correct: a bound context is
     authoritative (``ambient_device``'s first rung)."""
@@ -163,6 +166,7 @@ def test_an_unnamed_device_does_not_override_a_bound_context(drv, ensure_context
     assert _current(drv) == ctx_b, "overrode a bound context on the runtime's word"
 
 
+@pytest.mark.multi_gpu
 def test_python_primary_context_cache_is_per_device(drv):
     """Retain the fallback's cache check; the isolated probe also counts retains."""
     from cudnn._device import _ensure_current_context_python

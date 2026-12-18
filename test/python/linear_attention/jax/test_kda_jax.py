@@ -397,6 +397,7 @@ def test_explicit_entries_moved_to_cudnn_ops():
     assert not hasattr(cudnn, "jax")
 
 
+@pytest.mark.multi_gpu
 def test_arrays_on_another_gpu_run_there_and_split_arrays_are_rejected(supported_cuda_devices):
     """Other GPUs may be visible: concrete arrays run on the GPU holding them, and must all share it."""
     if len(jax.local_devices()) < 2:

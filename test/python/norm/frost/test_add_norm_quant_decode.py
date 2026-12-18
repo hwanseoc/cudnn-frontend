@@ -3227,6 +3227,7 @@ def test_returned_output_as_the_residual_is_declined_before_the_launch():
     assert bool(torch.isfinite(want.float()).all()), "the comparison is on written values, not on the sentinel"
 
 
+@pytest.mark.multi_gpu
 def test_entry_on_another_device_launches_there_and_keeps_the_callers_device_current():
     """Rule 5 (the device is implicit state exactly like the stream): an entry built for a device that is NOT the caller's current one
     compiles and launches there, returns that device's bytes, and leaves the caller's current device as it was."""

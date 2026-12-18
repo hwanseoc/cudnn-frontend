@@ -1186,6 +1186,7 @@ def test_forward_mxfp8_combine_is_direct_fp32():
     assert not torch.equal(forward, bf16_preround)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize(
@@ -1297,6 +1298,7 @@ _MIXED_CGA_INFERENCE_TUNINGS = {
 }
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 # EP4 covers EP2's single-node transport; the multi-node cases cover EP8 and above.
@@ -1317,6 +1319,7 @@ def test_mxfp8_forward_multi_gpu_mixed_cga_matches_reference(world_size, tuning_
     _join_spawned_with_deadline(context, what=f"EP{world_size} mixed-CGA inference {tuning_name}")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 # EP4 covers EP2's single-node transport; the multi-node cases cover EP8 and above.
@@ -1335,6 +1338,7 @@ def test_mxfp8_forward_multi_gpu_fc2_bulk_store_matches_reference(world_size, to
     _join_spawned_with_deadline(context, what=f"EP{world_size} FC2 bulk-store inference {token_back_mode}")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("world_size", [2, 4])
@@ -1369,6 +1373,7 @@ def test_inference_ep_asymmetric_overflow_policy(
         pytest.fail("asymmetric overflow workers did not complete")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("mismatch", ["drop_on_overflow", "forward_tuning"])
@@ -1385,6 +1390,7 @@ def test_inference_ep2_rejects_overflow_policy_mismatch(tmp_path, mismatch):
     )
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 def test_mxfp8_forward_noncontiguous_ep_subgroups(tmp_path):

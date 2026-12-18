@@ -371,6 +371,7 @@ def test_a_cuda_device_without_an_ordinal_defers_to_the_protocol_or_the_runtime(
     assert_bitwise({"y": pack[y]}, {"y": exact(x, zero_centered_weight(w, "fp32"))[0]}, "the device the runtime records")
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("producer", PRODUCERS[:4], ids=PRODUCER_IDS[:4])
 def test_a_buffer_on_another_gpu_named_by_one_protocol_alone_is_rejected(bi_device, producer):
     """X on another GPU than the plan's, its device named by its array interface, its DLPack capsule alone or as a

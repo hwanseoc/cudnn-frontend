@@ -249,6 +249,7 @@ def test_prepare_on_a_side_stream_orders_before_the_backward(monkeypatch):
         torch.testing.assert_close(got.float(), expected.float(), atol=1e-2, rtol=1e-2)
 
 
+@pytest.mark.gpu_exclusive(run_wide=True)
 @pytest.mark.L0
 @pytest.mark.parametrize("paired", [True, False], ids=["paired", "regular"])
 def test_prepared_metadata_built_on_a_side_stream_survives_its_release_after_the_backward(monkeypatch, paired):

@@ -673,6 +673,7 @@ def test_grouped_gemm_glu_hadamard_wrapper_cache_specializes_situ_beta1_only(req
     grouped_gemm_glu_hadamard_api._cache_of_GroupedGemmGluHadamardSm100Objects.clear()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 @torch_fork_set_rng(seed=0)
 def test_grouped_gemm_glu_hadamard_wrapper_cache_separates_devices(request, monkeypatch):

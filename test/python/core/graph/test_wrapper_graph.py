@@ -59,6 +59,7 @@ def test_workspace_alloc_false_is_honored():
     torch.testing.assert_close(out.float(), (x @ w).float(), atol=1e-2, rtol=1e-2)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_auto_handle_is_per_device():
     """A second GPU must not execute with the first GPU's cuDNN handle."""
@@ -127,6 +128,7 @@ def test_auto_handle_cleanup_allows_recreation():
     torch.testing.assert_close(graph(x, w), x @ w, atol=1e-2, rtol=1e-2)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_auto_handle_accepts_stream_object():
     from cudnn import wrapper
@@ -142,6 +144,7 @@ def test_auto_handle_accepts_stream_object():
         assert wrapper.get_default_handle(stream.cuda_stream) is handle
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_auto_handle_cleanup_uses_creation_device(monkeypatch):
     """Cleanup selects each cached handle's GPU and restores the ambient device."""

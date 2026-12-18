@@ -211,6 +211,7 @@ def test_native_default_stream_is_resolved_for_q_device(fp8, monkeypatch):
     _check(tensors, storage)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("fp8", [False, True])
 def test_native_default_stream_with_another_device_current(fp8, monkeypatch):
     if torch.cuda.device_count() < 2:
@@ -541,6 +542,7 @@ def test_native_rejects_runtime_element_stride_and_broadcast(fp8, bad, monkeypat
     assert_rejected_without_writes(lambda: _execute(api, tensors, workspace), [tensors.get(n) for n in ("o", "lse", "amax_o")], workspace)
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("fp8", [False, True])
 def test_native_explicit_stream_with_another_device_current(fp8, monkeypatch):
     from cuda.bindings import driver

@@ -254,6 +254,7 @@ def test_native_interleaved_gradients_or_unaligned_decline(native, overlap, monk
         graph.reset()
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("explicit_stream", [False, True])
 def test_native_execution_preserves_other_current_device(explicit_stream):
     if torch.cuda.device_count() < 2:

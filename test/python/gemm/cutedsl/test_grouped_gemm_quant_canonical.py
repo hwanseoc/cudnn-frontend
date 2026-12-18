@@ -94,6 +94,7 @@ def test_quant_memo_uses_current_data_and_routing():
     assert_outputs_equal(warm, cold, changed["valid_m"])
 
 
+@pytest.mark.multi_gpu
 def test_quant_cache_keeps_each_devices_workspace(monkeypatch):
     from cudnn.gemm.cutedsl.grouped.quant import api
 

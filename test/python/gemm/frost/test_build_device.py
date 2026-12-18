@@ -28,6 +28,7 @@ def _distinct_arch_devices():
     return ccs[0], ccs[1]
 
 
+@pytest.mark.multi_gpu
 def test_build_device_scopes_current_device_and_restores():
     if D.device_count() == 0:
         pytest.skip("no CUDA device")
@@ -41,6 +42,7 @@ def test_build_device_scopes_current_device_and_restores():
     assert D.current_device() == live  # restored on exit
 
 
+@pytest.mark.multi_gpu
 def test_build_device_redirects_every_frost_build_constant():
     from cudnn.gemm.frost import compiler as C
     from cudnn.gemm.frost import tile_config as TC

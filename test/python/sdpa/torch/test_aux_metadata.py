@@ -269,6 +269,7 @@ def test_forward_metadata_explicit_operand_target(monkeypatch):
     assert observed == [f"--enable-tvm-ffi --gpu-arch sm_{major}{minor}"]
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("device", [0, 1])
 def test_forward_metadata_operand_device_and_stream(device):
     if torch.cuda.device_count() < 2:

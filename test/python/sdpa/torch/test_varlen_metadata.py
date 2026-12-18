@@ -174,6 +174,7 @@ print(json.dumps(compiled_cache.stats()))
     assert results[1]["misses"] == 0 and results[1]["hits"] > 0
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.parametrize("device", [0, 1])
 def test_metadata_uses_operand_device_and_stream(device):
     if torch.cuda.device_count() < 2:

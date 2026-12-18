@@ -464,6 +464,7 @@ def test_columns_past_the_count_may_hold_anything_and_a_short_row_in_a_wide_bloc
         _check(logits, counts, K, threads_per_cta=threads)
 
 
+@pytest.mark.multi_gpu
 @needs_cuda
 @needs_dsl_target
 @pytest.mark.parametrize("explicit_stream", (False, True))

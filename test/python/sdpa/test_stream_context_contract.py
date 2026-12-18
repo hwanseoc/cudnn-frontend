@@ -277,6 +277,7 @@ def test_default_stream_resolution_follows_torch_current_stream():
     assert int(APIBase._get_default_stream(dummy, _cu(side))) == _handle(side), "an explicit stream must pass through"
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_device_isolation_uses_the_tensor_device_and_restores_the_caller(two_devices_or_skip):
     """A stream on the tensor's device wins over the ambient device, then restores.
@@ -303,6 +304,7 @@ def test_device_isolation_uses_the_tensor_device_and_restores_the_caller(two_dev
     assert torch.cuda.current_device() == original_device
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_each_round_binds_its_own_stream_device_and_inputs(two_devices_or_skip):
     """Fresh stream, fresh device, fresh storage every round: nothing is reused.

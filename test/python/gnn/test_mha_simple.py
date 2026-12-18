@@ -463,6 +463,7 @@ scope['_check_backward_on_new_thread'](0, cold=True)
     assert result.returncode == 0, f"cold-thread child failed\n{result.stdout}\n{result.stderr}"
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L0
 def test_gnn_mha_simple_backward_on_nonzero_device_thread():
     _require_gnn_mha("simple")

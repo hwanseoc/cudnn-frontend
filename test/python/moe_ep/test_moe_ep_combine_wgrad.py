@@ -92,6 +92,7 @@ def test_combine_wgrad_small_pool(torchrun_world, combine_format):
     )
 
 
+@pytest.mark.multi_gpu
 @pytest.mark.L1
 @pytest.mark.gpu_exclusive
 @pytest.mark.parametrize("combine_format", ["bf16", "mxfp8"])
