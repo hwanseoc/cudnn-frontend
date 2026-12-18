@@ -52,7 +52,7 @@ class TestSM90ZeroKVCompatibility:
     test_zero_kv_backend_fix_boundary_is_current = staticmethod(_sm90_zero_kv_compat.test_zero_kv_backend_fix_boundary_is_current)
 
 
-def _random_cases(num_tests, rng_seed, *, extra_l0=None, witnesses=()):
+def _random_cases(num_tests, rng_seed, *, extra_l0=None, witnesses=(), keep_l0=None):
     # The geometry hashes the whole tuple, including the original draw count.
     seeds = generate_test_seeds(num_tests=num_tests, rng_seed=rng_seed)
     fraction = mhas_random_fraction()
@@ -73,10 +73,13 @@ def _random_cases(num_tests, rng_seed, *, extra_l0=None, witnesses=()):
         seeds = [seed for seed in seeds if seed[0] in kept]
         deeper.difference_update(witnesses)
 
+    if keep_l0 is not None:
+        deeper = {idx for idx, _, _ in seeds if idx not in witnesses and not keep_l0(idx)}
+
     cases = []
     for seed in seeds:
         idx = seed[0]
-        marks = () if extra_l0 is None else (pytest.mark.L1 if idx in deeper else pytest.mark.L0,)
+        marks = () if extra_l0 is None and keep_l0 is None else (pytest.mark.L1 if idx in deeper else pytest.mark.L0,)
         cases.append(pytest.param(seed, marks=(*marks, pytest.mark.mhas_random), id=f"test{idx}"))
     return pytest.mark.parametrize("test_no", cases)
 
@@ -3730,7 +3733,7 @@ def test_sdpa_thd_output_stride_int64(d_qk, d_v, binder, monkeypatch):
         captured.reset()
 
 # # =====================================================================
-# # L0 cc 10.7 sweeps with uniform softmax-lever knob sets (the FROST cc 10.7 rows)
+# # L0/L1 cc 10.7 sweeps with uniform softmax-lever knob sets (the FROST cc 10.7 rows)
 # # =====================================================================
 #
 # graph.sdpa / sdpa_fp8 / sdpa_mxfp8 carry two python-only FORWARD attributes that only the cc 10.7
@@ -3823,11 +3826,16 @@ def _cc107_sweep(base_count, rng_seed, *, witnesses=()):
     multiplier on the existing sweeps).  Off a cc 10.7 device the function is not collected at all
     (pytest honours ``__test__ = False``), so every other lane's collection count is unchanged; the
     in-test _require_frost_sm107 gate still covers a collection device that differs from the run device."""
+    def keep_l0(idx):
+        # Keep whole four-case knob cycles, including the rare D128 plan pins (7, 85, 273) and sink witness (340).
+        cycle = ((idx - 1) % 64) // 4
+        return cycle in (0, 1, 4, 5)
+
     def decorate(fn):
         if not _CC107_DEVICE:
             fn.__test__ = False
             return fn
-        return _random_cases(base_count * _CC107_SWEEP_MULT, rng_seed, witnesses=witnesses)(fn)
+        return _random_cases(base_count * _CC107_SWEEP_MULT, rng_seed, witnesses=witnesses, keep_l0=keep_l0)(fn)
     return decorate
 
 
@@ -3935,7 +3943,6 @@ def _exec_cc107(test, request, cudnn_handle, family):
 
 
 @_cc107_sweep(512, 10701)
-@pytest.mark.L0
 def test_sdpa_fwd_cc107_half_L0(env_info, test_no, request, cudnn_handle):
     """Half (f16/bf16) prefill on the cc 10.7 row: test_sdpa_random_fwd_L0's draw over the four exact
     flavors with ragged (THD) added and the forward Stats drawn on / off; knob sets {FLOAT, FLOAT+fold}
@@ -3971,7 +3978,6 @@ def test_sdpa_fwd_cc107_half_L0(env_info, test_no, request, cudnn_handle):
 
 
 @_cc107_sweep(256, 10702)
-@pytest.mark.L0
 def test_sdpa_sq1_cc107_half_L0(env_info, test_no, request, cudnn_handle):
     """Half decode on the cc 10.7 row (dense d128 rides the shared decode tile since issue #1472; the other
     flavors and THD run the prefill bodies, split-KV on d128 / d192x128): test_sdpa_random_sq1_L0's draw over the four exact
@@ -4012,7 +4018,6 @@ def test_sdpa_sq1_cc107_half_L0(env_info, test_no, request, cudnn_handle):
 
 
 @_cc107_sweep(384, 10703)
-@pytest.mark.L0
 def test_sdpa_fwd_paged_cc107_half_L0(env_info, test_no, request, cudnn_handle):
     """Paged KV on the cc 10.7 row -- half d128 / d256 with ragged (THD) Q, the paged form that row serves
     (through the shared Blackwell paged bodies; sink-free here -- the sink draw lives in
@@ -4052,7 +4057,6 @@ def test_sdpa_fwd_paged_cc107_half_L0(env_info, test_no, request, cudnn_handle):
 
 
 @_cc107_sweep(384, 10704)
-@pytest.mark.L0
 def test_sdpa_fp8_fwd_cc107_L0(env_info, test_no, request, cudnn_handle):
     """Per-tensor FP8 prefill + decode (s_q == 1 at weight 2/9, as test_sdpa_fp8_fwd_L0) on the cc 10.7
     FP8 row over the four exact flavors, dense / padded / ragged (THD), e4m3:e5m2 2:1, every output
@@ -4095,7 +4099,6 @@ def test_sdpa_fp8_fwd_cc107_L0(env_info, test_no, request, cudnn_handle):
 
 
 @_cc107_sweep(384, 10705)
-@pytest.mark.L0
 def test_sdpa_mxfp8_fwd_cc107_L0(env_info, test_no, request, cudnn_handle):
     """MXFP8 prefill + decode on the cc 10.7 MXFP8 row (s_q_min = 1, so s_q == 1 is drawn; that row
     runs decode on its prefill bodies): test_sdpa_mxfp8_fwd_L0's draw over the four exact flavors
@@ -4281,7 +4284,6 @@ def _p2_default(cfg, request, cudnn_handle):
 
 
 @_cc107_sweep(192, 10720, witnesses=(340,))
-@pytest.mark.L0
 def test_sdpa_fwd_paged_thd_sink_cc107_half_L0(env_info, test_no, request, cudnn_handle):
     """Paged KV on the cc 10.7 half row with the attention sink DRAWN 1:1: ragged (THD) Q over d128 / d256 pools; a
     decode / verification arm (even cases: s_q <= 8, per-request query counts U(0, s_q) so 0 / 1 / 4 / 8-token
@@ -4655,7 +4657,6 @@ def _run_p6a_cell(test, test_no, request, cudnn_handle):
 
 
 @_cc107_sweep(128, 10760)
-@pytest.mark.L0
 def test_sdpa_mxfp8_fwd_paged_cc107_L0(env_info, test_no, request, cudnn_handle):
     """Decode / MTP-shaped (s_q <= 8) MXFP8 pools: d128 / d256, page 128 / 256 / 384 (one, two and three 128-row tiles per
     page), GQA groups (1, 8, 2) up to 64/8, e4m3 (sink 1:2) / e5m2, f16 / bf16 O, none / causal / BR / SWA / band, padded KV
@@ -4692,7 +4693,6 @@ def test_sdpa_mxfp8_fwd_paged_cc107_L0(env_info, test_no, request, cudnn_handle)
 
 
 @_cc107_sweep(64, 10761)
-@pytest.mark.L0
 def test_sdpa_mxfp8_fwd_paged_prefill_cc107_L0(env_info, test_no, request, cudnn_handle):
     """Chunked-prefill-shaped (64 <= s_q <= 512, dense padded-Q trim) MXFP8 pools: the same levers (page 128 / 256 / 384)
     with the dense cc 10.7 mask mix (right windows and bands included), KV 64..8192, batches <= 4, GQA groups up to 32/4;
@@ -5152,7 +5152,6 @@ def _p3_dense_cfg(*, b, h_q, h_kv, s_q, s_kv, d=128, dtype=torch.bfloat16, causa
 
 
 @_cc107_sweep(192, 10731)
-@pytest.mark.L0
 def test_sdpa_fwd_cc107_d128_decode_tile_L0(env_info, test_no, request, cudnn_handle):
     """The default walk over the decode-tile band of the cc 10.7 half row (issue #1472): a dense d128 (the d64 envelope
     included) half graph whose live rows per packed head fit one 128-row tile -- S_q * pack_g <= 128, every draw here --
@@ -5213,7 +5212,6 @@ def test_sdpa_fwd_cc107_d128_decode_tile_L0(env_info, test_no, request, cudnn_ha
 
 
 @_cc107_sweep(128, 10732)
-@pytest.mark.L0
 def test_sdpa_fwd_cc107_d128_shared_leg_pins_L0(env_info, test_no, request, cudnn_handle):
     """Numerics of every plan class the cc 10.7 half row admits on dense d128 half graphs since issue #1472, through
     EXPLICIT pins (ExecConfig.plan_pin: graph.create_execution_plan + select_plan, strict, replayed by --repro): the decode
@@ -5600,7 +5598,6 @@ def _exec_mxfp8_default_walk(cfg, request, cudnn_handle):
 
 
 @_cc107_sweep(192, 10711)
-@pytest.mark.L0
 def test_sdpa_mxfp8_fwd_default_walk_cc107_L0(env_info, test_no, request, cudnn_handle):
     """P1: a supported cc 10.7 MXFP8 graph selects the FROST row through the COMMON Graph API -- the opt-in flag
     deleted, no softmax lever (the cuDNN backend IS consulted and ranked), the default [A, FALLBACK] walk.
