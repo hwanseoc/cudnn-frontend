@@ -52,17 +52,19 @@ class TestSM90ZeroKVCompatibility:
     test_zero_kv_backend_fix_boundary_is_current = staticmethod(_sm90_zero_kv_compat.test_zero_kv_backend_fix_boundary_is_current)
 
 
-def _random_cases(num_tests, rng_seed, *, extra_l0=None, witnesses=()):
+def _random_cases(num_tests, rng_seed, *, extra_l0=None, other_l0=(), witnesses=()):
     # The geometry hashes the whole tuple, including the original draw count.
     seeds = generate_test_seeds(num_tests=num_tests, rng_seed=rng_seed)
     fraction = mhas_random_fraction()
+    cc = torch.cuda.get_device_capability() if extra_l0 is not None and torch.cuda.is_available() else None
     compact = (
-        extra_l0 is not None
+        cc in ((8, 0), (9, 0), (10, 0), (10, 3), (10, 7), (12, 0), (12, 1))
         and not int(os.environ.get("MHAS_NUM_TESTS", "0"))
         and not int(os.environ.get("MHAS_SEED_OFFSET", "0"))
-        and torch.cuda.is_available()
-        and torch.cuda.get_device_capability() == (10, 0)
     )
+    if compact and cc != (10, 0):
+        # SM100 promotes witnesses only in reduced runs. The other devices share their additional coverage seeds.
+        extra_l0 = extra_l0.union(other_l0, witnesses)
     deeper = {idx for idx, _, _ in seeds if compact and idx % 2 == 0 and idx not in extra_l0}
     if fraction < 1:
         # Apply the floor independently to the existing L0 and L1 populations.
@@ -256,7 +258,15 @@ def test_sdpa_random_fwd_unified_L1(env_info, test_no, request, cudnn_handle):
 # # ==================================
 
 # Additional seeds cover passing head dimensions and feature pairs missing from the odd draws.
-@_random_cases(512, 844, extra_l0={2, 12, 54, 296, 300, 324, 326, 366, 452}, witnesses=(76, 130, 262, 319, 468))
+@_random_cases(
+    512, 844,
+    extra_l0={2, 12, 54, 296, 300, 324, 326, 366, 452},
+    other_l0={
+        4, 8, 10, 48, 58, 86, 102, 108, 110, 158, 202, 210, 214, 222, 226, 242,
+        244, 266, 270, 272, 274, 284, 322, 336, 344, 378, 384, 388, 424, 458, 486, 494,
+    },
+    witnesses=(76, 130, 262, 319, 468),
+)
 def test_sdpa_random_bwd_L0(env_info, test_no, request, cudnn_handle):
 
     test = SDPATestConfig(**env_info, implementation=cudnn.attention_implementation.AUTO)
@@ -1608,7 +1618,12 @@ def test_sdpa_random_fwd_ragged_offset_multiplier_unified_L1(env_info, test_no, 
 
 
 # Additional seeds cover passing head dimensions and feature pairs missing from the odd draws.
-@_random_cases(384, 888, extra_l0={32, 34, 78, 114, 186, 208}, witnesses=(38, 46, 130, 214, 370))
+@_random_cases(
+    384, 888,
+    extra_l0={32, 34, 78, 114, 186, 208},
+    other_l0={26, 30, 36, 44, 56, 68, 74, 110, 126, 148, 168, 174, 178, 190, 206, 210, 218, 234, 248, 260, 346, 364, 384},
+    witnesses=(38, 46, 130, 214, 370),
+)
 def test_sdpa_random_bwd_ragged_L0(env_info, test_no, request, cudnn_handle):
 
     test = SDPATestConfig(**env_info, implementation=cudnn.attention_implementation.AUTO)
@@ -3075,7 +3090,7 @@ def test_sdpa_mxfp8_fwd_narrow_band_phantom_frost_L0(env_info, request, cudnn_ha
         6, 10, 12, 16, 30, 46, 48, 54, 70, 74, 92, 98, 102, 114, 120, 122, 128, 130, 156, 164, 170, 174, 178, 184,
         204, 206, 224, 236, 238, 240, 244, 264, 268, 270, 282, 294, 304, 306, 316, 322, 332, 334, 340, 346, 348, 358,
         360, 362, 364, 388, 394, 398, 414, 426, 428, 440, 442, 444, 456, 464, 472, 476, 494, 496, 502, 504,
-    }, witnesses=(59, 450))
+    }, other_l0={20, 230, 412, 418, 492}, witnesses=(59, 450))
 @pytest.mark.skipif(cudnn.backend_version() < 92900, reason="Known MXFP8 backward amax issue in cuDNN < 9.29")
 def test_sdpa_mxfp8_bwd_L0(env_info, test_no, request, cudnn_handle):
     if torch.cuda.get_device_capability() < (10, 0):
