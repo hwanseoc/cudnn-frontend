@@ -5830,11 +5830,10 @@ def test_m_multi_sequence_independent(backend, variant, producer):
             assert_state_close(f"M[{variant}, seq {n}]", m_buf[n : n + 1], m_ref[n : n + 1], M_TOL[torch.bfloat16])
 
 
-@pytest.mark.L0
 @pytest.mark.L1
 @pytest.mark.parametrize("producer", PRODUCERS)
 @pytest.mark.parametrize("variant", SUMMARY_VARIANTS)
-@pytest.mark.parametrize("length", [8192, 32768])
+@pytest.mark.parametrize("length", [pytest.param(8192, marks=pytest.mark.L0), 32768])
 @pytest.mark.parametrize("backend", ["frost"], indirect=True)
 def test_m_matches_oracle_long(backend, variant, length, producer):
     """Long-span M accuracy (fp32 state carry in every producer path)."""
